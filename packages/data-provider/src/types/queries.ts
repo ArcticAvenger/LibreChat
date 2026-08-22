@@ -86,6 +86,7 @@ export type TBatchSubmitRequest = {
   conversationId?: string;
   text: string;
   model?: string;
+  fileIds?: string[];
 };
 
 export type TBatchSubmitResponse = {
@@ -100,6 +101,17 @@ export type TBatchActionRequest = {
 
 export type TBatchMessageResponse = {
   message: s.TMessage;
+};
+
+export type TBatchCountRequest = {
+  conversationId?: string;
+  text: string;
+  model?: string;
+  fileIds?: string[];
+};
+
+export type TBatchCountResponse = {
+  input_tokens: number;
 };
 
 /* Shared Links */

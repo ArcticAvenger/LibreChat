@@ -7,6 +7,7 @@ const {
   submitBatch,
   checkBatch,
   cancelBatch,
+  countTokens,
   getAnthropicBatchClient,
 } = require('~/server/services/Batch');
 const db = require('~/models');
@@ -45,8 +46,49 @@ const lastAssistantMessage = (messages) => {
 };
 
 /**
- * Anthropic message array from prior turns: user turns and *completed* assistant turns
- * only. Status placeholders (submitted/polling/failed) carry no real content and are skipped.
+ * Folds attached text-file snapshots into a turn's content, mirroring the format the
+ * standard chat uses for "Upload as Text" files (see extractFileContext). No truncation:
+ * batch is meant for large inputs.
+ * @param {string} promptText
+ * @param {Array<{ name: string, text: string }>} [files]
+ */
+const foldFiles = (promptText, files) => {
+  if (!Array.isArray(files) || files.length === 0) {
+    return promptText;
+  }
+  const blocks = files
+    .filter((file) => file && typeof file.text === 'string' && file.text.length > 0)
+    .map((file) => `# "${file.name}"\n${file.text}`)
+    .join('\n\n---\n\n');
+  if (!blocks) {
+    return promptText;
+  }
+  const attached = `Attached document(s):\n\`\`\`md\n${blocks}\n\`\`\``;
+  return promptText ? `${promptText}\n\n${attached}` : attached;
+};
+
+/**
+ * Resolves "Upload as Text" file records to durable snapshots, scoped to the user.
+ * @returns {Promise<Array<{ name: string, text: string }>>}
+ */
+const loadFileSnapshots = async (fileIds, userId) => {
+  if (!Array.isArray(fileIds) || fileIds.length === 0) {
+    return [];
+  }
+  const files = await db.getFiles(
+    { file_id: { $in: fileIds }, user: userId },
+    null,
+    { file_id: 1, filename: 1, text: 1, source: 1 },
+  );
+  return (files ?? [])
+    .filter((file) => file.source === 'text' && typeof file.text === 'string' && file.text.length > 0)
+    .map((file) => ({ name: file.filename, text: file.text }));
+};
+
+/**
+ * Anthropic message array from prior turns: user turns (with any attached file snapshots
+ * folded in) and *completed* assistant turns only. Status placeholders (submitted/polling/
+ * failed) carry no real content and are skipped.
  */
 const buildContext = (messages) =>
   messages
@@ -54,14 +96,16 @@ const buildContext = (messages) =>
       (message) =>
         message.isCreatedByUser || message.metadata?.batchStatus === 'succeeded',
     )
-    .filter((message) => typeof message.text === 'string' && message.text.length > 0)
     .map((message) => ({
       role: message.isCreatedByUser ? 'user' : 'assistant',
-      content: message.text,
-    }));
+      content: message.isCreatedByUser
+        ? foldFiles(message.text ?? '', message.metadata?.files)
+        : message.text,
+    }))
+    .filter((message) => typeof message.content === 'string' && message.content.length > 0);
 
 router.post('/submit', async (req, res) => {
-  const { text, model } = req.body ?? {};
+  const { text, model, fileIds } = req.body ?? {};
   if (typeof text !== 'string' || text.trim().length === 0) {
     return res.status(400).json({ error: 'text is required' });
   }
@@ -75,9 +119,11 @@ router.post('/submit', async (req, res) => {
     const last = existing[existing.length - 1];
     const parentMessageId = last?.messageId ?? Constants.NO_PARENT;
 
+    const snapshots = await loadFileSnapshots(fileIds, userId);
+
     /* Submit to Anthropic before persisting anything: a failed submission then leaves
        no orphaned user turn or empty conversation behind. */
-    const context = [...buildContext(existing), { role: 'user', content: text }];
+    const context = [...buildContext(existing), { role: 'user', content: foldFiles(text, snapshots) }];
     const client = await getAnthropicBatchClient(req);
     const { batchId, custom_id } = await submitBatch({ client, messages: context, model });
 
@@ -94,6 +140,7 @@ router.post('/submit', async (req, res) => {
         text,
         user: userId,
         endpoint: EModelEndpoint.anthropic,
+        metadata: snapshots.length > 0 ? { files: snapshots } : undefined,
       },
       { context: 'POST /api/batch/submit user message' },
     );
@@ -307,6 +354,32 @@ router.post('/resend', async (req, res) => {
   } catch (error) {
     logger.error('[POST /api/batch/resend] Error resending batch', error);
     res.status(500).json({ error: 'Error resending batch' });
+  }
+});
+
+/** Free preflight: count the input tokens a submit would use, without sending it. */
+router.post('/count', async (req, res) => {
+  const { text, model, fileIds } = req.body ?? {};
+  if (typeof text !== 'string' || text.trim().length === 0) {
+    return res.status(400).json({ error: 'text is required' });
+  }
+
+  const userId = req.user.id;
+  const conversationId = req.body?.conversationId;
+
+  try {
+    const existing = conversationId ? await getConvoMessages(conversationId, userId) : [];
+    const snapshots = await loadFileSnapshots(fileIds, userId);
+    const context = [
+      ...buildContext(existing),
+      { role: 'user', content: foldFiles(text, snapshots) },
+    ];
+    const client = await getAnthropicBatchClient(req);
+    const input_tokens = await countTokens({ client, messages: context, model });
+    res.status(200).json({ input_tokens });
+  } catch (error) {
+    logger.error('[POST /api/batch/count] Error counting tokens', error);
+    res.status(500).json({ error: 'Error counting tokens' });
   }
 });
 

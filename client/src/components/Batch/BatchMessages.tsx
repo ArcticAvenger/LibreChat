@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react';
+import { Paperclip } from 'lucide-react';
 import type { TMessage } from 'librechat-data-provider';
 import { MessageContext } from '~/Providers';
 import Markdown from '~/components/Chat/Messages/Content/Markdown';
@@ -16,6 +17,11 @@ const sortByCreatedAt = (messages: TMessage[]): TMessage[] =>
     (a, b) => new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime(),
   );
 
+const attachedFileNames = (message: TMessage): string[] => {
+  const files = (message.metadata as { files?: { name: string }[] } | undefined)?.files;
+  return Array.isArray(files) ? files.map((file) => file.name) : [];
+};
+
 const BatchMessageItem = memo(function BatchMessageItem({
   message,
   conversationId,
@@ -26,6 +32,7 @@ const BatchMessageItem = memo(function BatchMessageItem({
   isLatestMessage: boolean;
 }) {
   const isUser = message.isCreatedByUser;
+  const fileNames = isUser ? attachedFileNames(message) : [];
   return (
     <MessageContext.Provider
       value={{
@@ -43,9 +50,22 @@ const BatchMessageItem = memo(function BatchMessageItem({
             isUser ? 'bg-surface-tertiary' : 'bg-surface-secondary',
           )}
         >
-          <div className="prose dark:prose-invert max-w-none break-words">
+          <div className="prose dark:prose-invert max-w-none wrap-break-word">
             <Markdown content={message.text ?? ''} isLatestMessage={isLatestMessage} />
           </div>
+          {fileNames.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {fileNames.map((name, index) => (
+                <span
+                  key={`${name}-${index}`}
+                  className="flex items-center gap-1 rounded-md bg-surface-primary px-1.5 py-0.5 text-xs text-text-secondary"
+                >
+                  <Paperclip className="size-3 shrink-0" />
+                  <span className="max-w-[14rem] truncate">{name}</span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </MessageContext.Provider>

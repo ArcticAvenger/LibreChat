@@ -42,7 +42,7 @@ const BatchChatsSection = memo(() => {
           {localize('com_ui_batch_new')}
         </Button>
       </div>
-      <div className="flex min-h-0 flex-grow flex-col overflow-y-auto px-2">
+      <div className="flex min-h-0 grow flex-col overflow-y-auto px-2">
         {conversations.map((convo) => (
           <button
             key={convo.conversationId}

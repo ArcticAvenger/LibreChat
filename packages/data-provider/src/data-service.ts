@@ -920,6 +920,10 @@ export function resendBatch(payload: q.TBatchActionRequest): Promise<q.TBatchMes
   return request.post(endpoints.batchResend(), payload);
 }
 
+export function countBatchTokens(payload: q.TBatchCountRequest): Promise<q.TBatchCountResponse> {
+  return request.post(endpoints.batchCount(), payload);
+}
+
 export function updateConversation(
   payload: t.TUpdateConversationRequest,
 ): Promise<t.TUpdateConversationResponse> {

@@ -86,10 +86,32 @@ on a personal box. **The batch path does not add any moderation of its own.**
 3. `POST /api/batch/cancel {conversationId}` — cancels the in-flight batch.
 4. `POST /api/batch/resend {conversationId}` — re-submits the last turn after a failure, overwriting
    the failed placeholder (no message stacking).
+5. `POST /api/batch/count {conversationId?, text, model?}` — **free** preflight: builds the same
+   context a submit would and calls Anthropic's `messages.countTokens` (no cost, rate-limited only),
+   returning `{ input_tokens }`. Powers the composer's **Preview** button.
 
-**Composer state** (derived from the last assistant message's `batchStatus`): all four buttons are
-always visible; only `disabled` toggles. Send/input are disabled while pending (guarantees ≤1 live
-batch per conversation); Poll enables while pending; Cancel while pending; Resend after a failure.
+**Model selection:** the composer has a Claude model dropdown sourced from
+`useGetModelsQuery()[anthropic]` (respects `ANTHROPIC_MODELS`). The chosen model is sent with
+`/submit` and persisted on the conversation/message; existing conversations default the dropdown to
+their last-used model, new ones to the first configured model (fallback `claude-opus-4-8`). The
+backend already accepted a per-request `model` — this is the UI for it.
+
+**Text-file attachments (borrows "Upload as Text"):** the composer's Attach button uploads text-like
+files through the **existing** `POST /api/files` pipeline with `tool_resource: "context"` — the same
+path the standard chat's "Upload as Text" uses. The server runs `parseText` and stores a `TFile`
+(`source: text`). On `/submit` (and `/count`), the batch backend reads those files by id
+(`db.getFiles(..., { text: 1 })`, scoped to the user), then **snapshots** their text into the user
+message's `metadata.files: [{name, text}]` and folds it into the Anthropic request using the same
+`# "filename"` fenced-block format as `extractFileContext`. Snapshotting (rather than keeping only
+file ids) makes history self-contained and immune to the file records' upload-window TTL, and keeps
+context-building synchronous. The message bubble shows the prompt + filename chips; the folded text
+is what goes to the model and into the token count. Scope is text/text-adjacent files only (csv, txt,
+md, json, code, …); no images/vision. We **consume** the file pipeline but do not modify it.
+
+**Composer state** (derived from the last assistant message's `batchStatus`): all action buttons are
+always visible; only `disabled` toggles. Send/input/model are disabled while pending (guarantees ≤1
+live batch per conversation); Poll enables while pending; Cancel while pending; Resend after a
+failure; Preview whenever there's text.
 
 **Frontend** is a **self-contained section** — it does *not* reuse `ChatView`/`ChatForm`/SSE. It reuses
 only the leaf `Markdown` renderer (wrapped in a `MessageContext` provider) and the existing
@@ -178,7 +200,13 @@ Ranked by likelihood of churn and by how quietly a break could slip through:
 ### Behavioral coupling to watch (not file conflicts)
 - **Message `metadata` field.** We store batch state in the shared `metadata` (Mixed) object. If
   upstream ever starts writing its own keys into message `metadata` for Anthropic messages, check for
-  key collisions with `batchId/custom_id/batchStatus/…`. Currently there is no overlap.
+  key collisions with `batchId/custom_id/batchStatus/files/…`. Currently there is no overlap.
+- **File pipeline consumption.** The attach feature *consumes* (does not modify) `POST /api/files`
+  with `tool_resource: "context"` and reads text back via `db.getFiles(..., { text: 1 })`. If upstream
+  renames `EToolResources.context`, changes the `context`/`message_file` upload branch in
+  `api/server/services/Files/process.js`, or changes the `File` record's `source: 'text'` / `text`
+  fields, batch attachments break (uploads or the server-side fold). The extracted text is snapshotted
+  into the message at submit, so already-sent turns keep working; only *new* attachments are affected.
 - **`CLIENT_MESSAGE_SELECT`** (in `packages/data-schemas/src/methods/message.ts`) excludes
   `-metadata.thoughtSignatures` but returns `metadata` otherwise. If upstream broadens that to
   exclude `metadata` wholesale, the composer would lose `batchStatus` and every convo would look
