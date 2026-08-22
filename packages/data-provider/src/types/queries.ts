@@ -16,6 +16,7 @@ export type ConversationListParams = {
   cursor?: string;
   limit?: number;
   isArchived?: boolean;
+  isBatch?: boolean;
   pinned?: boolean;
   sortBy?: 'title' | 'createdAt' | 'updatedAt' | 'archivedAt';
   sortDirection?: 'asc' | 'desc';
@@ -35,6 +36,7 @@ export type MinimalConversation = Pick<
   | 'user'
   | 'chatProjectId'
   | 'pinned'
+  | 'isBatch'
 >;
 
 export type ConversationListResponse = {
@@ -77,6 +79,27 @@ export type MessagesListParams = {
 export type MessagesListResponse = {
   messages: s.TMessage[];
   nextCursor: string | null;
+};
+
+/* Batch Chats (Message Batches API) */
+export type TBatchSubmitRequest = {
+  conversationId?: string;
+  text: string;
+  model?: string;
+};
+
+export type TBatchSubmitResponse = {
+  conversation: s.TConversation;
+  messages: s.TMessage[];
+  message: s.TMessage;
+};
+
+export type TBatchActionRequest = {
+  conversationId: string;
+};
+
+export type TBatchMessageResponse = {
+  message: s.TMessage;
 };
 
 /* Shared Links */
