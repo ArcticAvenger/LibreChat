@@ -1,11 +1,13 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useToastContext } from '@librechat/client';
+import { Button, useToastContext } from '@librechat/client';
+import { Upload } from 'lucide-react';
 import { Constants, EModelEndpoint, EToolResources } from 'librechat-data-provider';
 import { useGetModelsQuery } from 'librechat-data-provider/react-query';
 import type { TMessage } from 'librechat-data-provider';
 import {
   useGetMessagesByConvoId,
+  useGetConvoIdQuery,
   useSubmitBatchMutation,
   usePollBatchMutation,
   useCancelBatchMutation,
@@ -13,6 +15,7 @@ import {
   useCountBatchTokensMutation,
   useUploadFileMutation,
 } from '~/data-provider';
+import { ExportModal } from '~/components/Nav/ExportConversation';
 import { useLocalize } from '~/hooks';
 import BatchMessages from './BatchMessages';
 import BatchComposer from './BatchComposer';
@@ -55,12 +58,17 @@ const BatchView = memo(function BatchView({ conversationId }: BatchViewProps) {
   const [tokenCount, setTokenCount] = useState<number | null>(null);
   const [attachments, setAttachments] = useState<BatchAttachment[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportButtonRef = useRef<HTMLButtonElement>(null);
 
   const isExisting = !!conversationId && conversationId !== Constants.NEW_CONVO;
   const messagesQuery = useGetMessagesByConvoId(conversationId ?? Constants.NEW_CONVO, {
     enabled: isExisting,
   });
   const messages = useMemo(() => messagesQuery.data ?? [], [messagesQuery.data]);
+  const convoQuery = useGetConvoIdQuery(conversationId ?? Constants.NEW_CONVO, {
+    enabled: isExisting,
+  });
 
   const { data: modelsConfig } = useGetModelsQuery();
   const models = useMemo(
@@ -187,6 +195,21 @@ const BatchView = memo(function BatchView({ conversationId }: BatchViewProps) {
           {localize('com_ui_batch_chats')}
         </h1>
         <span className="text-sm text-text-secondary">{localize('com_ui_batch_subtitle')}</span>
+        {isExisting && messages.length > 0 && (
+          <Button
+            ref={exportButtonRef}
+            type="button"
+            size="sm"
+            variant="outline"
+            className="ml-auto"
+            onClick={() => setExportOpen(true)}
+            aria-label={localize('com_endpoint_export')}
+            title={localize('com_endpoint_export')}
+          >
+            <Upload className="mr-1.5 size-4" />
+            {localize('com_endpoint_export')}
+          </Button>
+        )}
       </header>
       <div className="flex min-h-0 grow flex-col overflow-y-auto">
         <BatchMessages
@@ -221,6 +244,14 @@ const BatchView = memo(function BatchView({ conversationId }: BatchViewProps) {
         tokenCount={tokenCount}
         countLoading={countMutation.isLoading}
       />
+      {convoQuery.data && (
+        <ExportModal
+          open={exportOpen}
+          onOpenChange={setExportOpen}
+          conversation={convoQuery.data}
+          triggerRef={exportButtonRef}
+        />
+      )}
     </div>
   );
 });
