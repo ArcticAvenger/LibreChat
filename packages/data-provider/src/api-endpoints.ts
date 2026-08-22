@@ -126,6 +126,8 @@ export const batchCancel = () => `${batchRoot}/cancel`;
 
 export const batchResend = () => `${batchRoot}/resend`;
 
+export const batchCount = () => `${batchRoot}/count`;
+
 export const subagentThread = (parentConversationId: string, threadId: string, taskId?: string) => {
   const endpoint = `${conversationsRoot}/${encodeURIComponent(parentConversationId)}/subagents/${encodeURIComponent(threadId)}`;
   return taskId == null ? endpoint : `${endpoint}?taskId=${encodeURIComponent(taskId)}`;

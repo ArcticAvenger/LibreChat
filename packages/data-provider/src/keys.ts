@@ -110,6 +110,7 @@ export enum MutationKeys {
   batchPoll = 'batchPoll',
   batchCancel = 'batchCancel',
   batchResend = 'batchResend',
+  batchCount = 'batchCount',
   fileUpload = 'fileUpload',
   fileDelete = 'fileDelete',
   fileUsage = 'fileUsage',
