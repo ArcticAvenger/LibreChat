@@ -134,6 +134,20 @@ async function cancelBatch({ client, batchId }) {
   return batch.processing_status;
 }
 
+/**
+ * Counts the input tokens a submission would use, without sending it. Anthropic's
+ * token-counting endpoint is free (rate-limited only), so this is a no-cost preflight.
+ * @param {{ client: Anthropic, messages: Array<{ role: 'user' | 'assistant', content: string }>, model?: string }} params
+ * @returns {Promise<number>} input_tokens
+ */
+async function countTokens({ client, messages, model }) {
+  const result = await client.messages.countTokens({
+    model: model || DEFAULT_BATCH_MODEL,
+    messages,
+  });
+  return result.input_tokens;
+}
+
 module.exports = {
   DEFAULT_BATCH_MODEL,
   DEFAULT_MAX_TOKENS,
@@ -141,4 +155,5 @@ module.exports = {
   submitBatch,
   checkBatch,
   cancelBatch,
+  countTokens,
 };
