@@ -3,6 +3,7 @@ import type { StandardGraph } from '@librechat/agents';
 import type { ActivityPhaseSnapshot } from '~/agents/activityPhases/runtime';
 import type { ResolvedAskUserQuestion } from '~/agents/hitl/resume';
 import type { RecoveredSteerPayload } from '../SteerRecovery';
+import type { MCPRuntimeRequestBody } from '~/mcp/types';
 
 /**
  * A pause owner has this long to durably persist the interrupted turn before
@@ -74,6 +75,11 @@ export interface SerializableJobData {
 
   /** Response message ID for reconnection */
   responseMessageId?: string;
+
+  /** Whether this generation replaces an existing assistant branch. */
+  isRegenerate?: boolean;
+  /** Exact normalized MCP placeholder identity for this turn. */
+  mcpRequestBody?: MCPRuntimeRequestBody;
 
   /**
    * Whether this run has activity labels enabled (per-endpoint
@@ -294,6 +300,8 @@ export type JobMetadataPatch = Partial<
   Pick<
     SerializableJobData,
     | 'responseMessageId'
+    | 'isRegenerate'
+    | 'mcpRequestBody'
     | 'sender'
     | 'conversationId'
     | 'userMessage'
