@@ -25,6 +25,12 @@ const convoSchema: Schema<IConversation> = new Schema(
       type: Boolean,
       default: false,
     },
+    /** Marks a conversation as belonging to the Batch Chats section (Message Batches API). */
+    isBatch: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
     ...conversationPreset,
     agent_id: {
       type: String,

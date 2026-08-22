@@ -903,6 +903,23 @@ export function getConversationById(id: string): Promise<s.TConversation> {
   return request.get(endpoints.conversationById(id));
 }
 
+/* Batch Chats (Message Batches API) */
+export function submitBatch(payload: q.TBatchSubmitRequest): Promise<q.TBatchSubmitResponse> {
+  return request.post(endpoints.batchSubmit(), payload);
+}
+
+export function pollBatch(payload: q.TBatchActionRequest): Promise<q.TBatchMessageResponse> {
+  return request.post(endpoints.batchPoll(), payload);
+}
+
+export function cancelBatch(payload: q.TBatchActionRequest): Promise<q.TBatchMessageResponse> {
+  return request.post(endpoints.batchCancel(), payload);
+}
+
+export function resendBatch(payload: q.TBatchActionRequest): Promise<q.TBatchMessageResponse> {
+  return request.post(endpoints.batchResend(), payload);
+}
+
 export function updateConversation(
   payload: t.TUpdateConversationRequest,
 ): Promise<t.TUpdateConversationResponse> {

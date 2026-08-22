@@ -142,6 +142,7 @@ export interface ConversationMethods {
       cursor?: string | null;
       limit?: number;
       isArchived?: boolean;
+      isBatch?: boolean;
       pinned?: boolean;
       tags?: string[];
       search?: string;
@@ -1054,6 +1055,7 @@ export function createConversationMethods(
       cursor,
       limit = 25,
       isArchived = false,
+      isBatch = false,
       pinned = false,
       tags,
       search,
@@ -1064,6 +1066,7 @@ export function createConversationMethods(
       cursor?: string | null;
       limit?: number;
       isArchived?: boolean;
+      isBatch?: boolean;
       pinned?: boolean;
       tags?: string[];
       search?: string;
@@ -1079,6 +1082,15 @@ export function createConversationMethods(
     } else {
       filters.push({
         $or: [{ isArchived: false }, { isArchived: { $exists: false } }],
+      } as FilterQuery<IConversation>);
+    }
+
+    /** Batch and standard chats live in separate sections: each list shows only its own. */
+    if (isBatch) {
+      filters.push({ isBatch: true } as FilterQuery<IConversation>);
+    } else {
+      filters.push({
+        $or: [{ isBatch: false }, { isBatch: { $exists: false } }],
       } as FilterQuery<IConversation>);
     }
 
@@ -1224,7 +1236,7 @@ export function createConversationMethods(
 
       const convos = await Conversation.find(query)
         .select(
-          'conversationId endpoint title createdAt updatedAt archivedAt user model agent_id assistant_id spec iconURL chatProjectId pinned',
+          'conversationId endpoint title createdAt updatedAt archivedAt user model agent_id assistant_id spec iconURL chatProjectId pinned isBatch',
         )
         .sort(sortObj)
         .limit(limit + 1)

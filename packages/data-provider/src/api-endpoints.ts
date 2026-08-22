@@ -116,6 +116,16 @@ export const conversations = (params: q.ConversationListParams) => {
 
 export const conversationById = (id: string) => `${conversationsRoot}/${id}`;
 
+export const batchRoot = `${BASE_URL}/api/batch`;
+
+export const batchSubmit = () => `${batchRoot}/submit`;
+
+export const batchPoll = () => `${batchRoot}/poll`;
+
+export const batchCancel = () => `${batchRoot}/cancel`;
+
+export const batchResend = () => `${batchRoot}/resend`;
+
 export const subagentThread = (parentConversationId: string, threadId: string, taskId?: string) => {
   const endpoint = `${conversationsRoot}/${encodeURIComponent(parentConversationId)}/subagents/${encodeURIComponent(threadId)}`;
   return taskId == null ? endpoint : `${endpoint}?taskId=${encodeURIComponent(taskId)}`;

@@ -19,6 +19,7 @@ import dashboardRoutes from './Dashboard';
 import WithRum from '~/lib/rum/WithRum';
 import ShareRoute from './ShareRoute';
 import ChatRoute from './ChatRoute';
+import BatchRoute from './BatchRoute';
 import Search from './Search';
 import Root from './Root';
 
@@ -134,6 +135,10 @@ export const router = createBrowserRouter(
             {
               path: 'c/:conversationId?',
               element: <ChatRoute />,
+            },
+            {
+              path: 'b/:conversationId?',
+              element: <BatchRoute />,
             },
             {
               path: 'search',

@@ -25,6 +25,8 @@ export interface IConversation extends Document {
   user?: string;
   messages?: Types.ObjectId[];
   isTemporary?: boolean;
+  /** Marks a conversation as belonging to the Batch Chats section. */
+  isBatch?: boolean;
   // Fields provided by conversationPreset (adjust types as needed)
   endpoint?: string;
   endpointType?: string;
