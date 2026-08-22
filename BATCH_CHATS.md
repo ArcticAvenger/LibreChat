@@ -35,7 +35,7 @@ Also honored (same as standard Anthropic): `ANTHROPIC_REVERSE_PROXY` (→ SDK `b
 Two independent notions of "default":
 
 - **Batch section default model** is hard-coded in the service:
-  `DEFAULT_BATCH_MODEL = 'claude-opus-4-8'`, `DEFAULT_MAX_TOKENS = 16000`
+  `DEFAULT_BATCH_MODEL = 'claude-fable-5'`, `DEFAULT_MAX_TOKENS = 16000`
   in [`api/server/services/Batch/index.js`](../api/server/services/Batch/index.js). The composer
   currently sends no explicit model, so batches use this default. Change the constant to change it.
 - **Standard chat default** (unrelated to batch) is set via `librechat.yaml`. To make Claude the

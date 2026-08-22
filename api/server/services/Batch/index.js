@@ -5,7 +5,7 @@ const { checkUserKeyExpiry } = require('@librechat/api');
 const { EModelEndpoint } = require('librechat-data-provider');
 const db = require('~/models');
 
-const DEFAULT_BATCH_MODEL = 'claude-opus-4-8';
+const DEFAULT_BATCH_MODEL = 'claude-fable-5';
 const DEFAULT_MAX_TOKENS = 16000;
 
 /** Terminal per-request result types returned by the Batches results stream. */
