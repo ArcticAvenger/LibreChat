@@ -61,3 +61,12 @@ export const useResendBatchMutation = (): UseMutationResult<
     onSuccess: (_data, variables) => invalidate(variables.conversationId),
   });
 };
+
+export const useCountBatchTokensMutation = (): UseMutationResult<
+  t.TBatchCountResponse,
+  Error,
+  t.TBatchCountRequest
+> =>
+  useMutation((payload: t.TBatchCountRequest) => dataService.countBatchTokens(payload), {
+    mutationKey: [MutationKeys.batchCount],
+  });
